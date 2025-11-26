@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FocusList · Local Todo Desk</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --paper: #f6f7fb;
+      --glass: rgba(255, 255, 255, 0.65);
+      --border: rgba(15, 23, 42, 0.08);
+      --accent: #f97316;
+      --accent-2: #0ea5e9;
+      --muted: #6b7280;
+      --success: #16a34a;
+      --danger: #dc2626;
+      font-family: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.12), transparent 32%),
+                  radial-gradient(circle at 80% 10%, rgba(249, 115, 22, 0.16), transparent 36%),
+                  radial-gradient(circle at 50% 80%, rgba(14, 165, 233, 0.08), transparent 38%),
+                  #e8ecf5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 36px 16px 40px;
+    }
+
+    main {
+      width: min(1080px, 100%);
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 30px 90px -55px rgba(15, 23, 42, 0.45);
+      padding: 28px 28px 22px;
+      display: grid;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-size: 1.1rem;
+    }
+
+    .pill {
+      background: rgba(14, 165, 233, 0.12);
+      color: #0369a1;
+      border: 1px solid rgba(14, 165, 233, 0.25);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .card strong {
+      display: block;
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+    }
+
+    .card small {
+      color: var(--muted);
+    }
+
+    form#newTodo {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      form#newTodo {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font: inherit;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      transition: border 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 46px;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: rgba(14, 165, 233, 0.5);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+    }
+
+    button {
+      border: none;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: linear-gradient(120deg, var(--accent), #fb923c);
+      color: #0b1021;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 18px 30px -22px rgba(249, 115, 22, 0.8);
+      white-space: nowrap;
+    }
+
+    .primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 20px 30px -18px rgba(249, 115, 22, 0.9);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.8);
+      padding: 8px 12px;
+      font-weight: 600;
+      color: #0b1021;
+      transition: border 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .chip.active {
+      border-color: rgba(14, 165, 233, 0.5);
+      background: rgba(14, 165, 233, 0.12);
+      color: #0c4a6e;
+    }
+
+    .chip.danger {
+      color: #7f1d1d;
+    }
+
+    .search {
+      min-width: 220px;
+      max-width: 320px;
+      flex: 1 0 220px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .search input {
+      border: none;
+      width: 100%;
+      background: transparent;
+      font: inherit;
+      outline: none;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    li {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 14px 12px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: flex-start;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    li:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 40px -36px rgba(15, 23, 42, 0.55);
+    }
+
+    .todo-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .todo-title {
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .todo-note {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .meta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: #475569;
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(14, 165, 233, 0.12);
+      color: #0ea5e9;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--ink);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: border 0.15s ease, transform 0.1s ease;
+    }
+
+    .ghost:hover {
+      border-color: rgba(14, 165, 233, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .ghost.danger {
+      color: var(--danger);
+      border-color: rgba(220, 38, 38, 0.35);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 20px;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 18px;
+      border-radius: 12px;
+      display: none;
+      box-shadow: 0 18px 40px -28px rgba(15, 23, 42, 0.9);
+      font-weight: 600;
+    }
+
+    .toast.show {
+      display: inline-flex;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title">
+        <span>FocusList</span>
+        <span class="pill">Local-first, offline ready</span>
+      </div>
+      <div class="status" id="summary">
+        <span>Loading tasks…</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <strong>Capture</strong>
+        <small>Quickly jot ideas without leaving the keyboard.</small>
+      </div>
+      <div class="card">
+        <strong>Stay on track</strong>
+        <small>Filters, search, and notes keep your queue sane.</small>
+      </div>
+      <div class="card">
+        <strong>Own your data</strong>
+        <small>Stored locally in JSON; export/import anytime.</small>
+      </div>
+    </div>
+
+    <form id="newTodo" autocomplete="off">
+      <input id="title" name="title" type="text" placeholder="What needs to get done?" required>
+      <input id="note" name="note" type="text" placeholder="Optional note, e.g. links or context">
+      <button class="primary" type="submit">Add to list</button>
+    </form>
+
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filters">
+        <button class="chip active" data-filter="all" type="button">All</button>
+        <button class="chip" data-filter="active" type="button">Active</button>
+        <button class="chip" data-filter="done" type="button">Done</button>
+        <button class="chip" id="clearDone" type="button">Clear done</button>
+      </div>
+      <label class="search">
+        <span aria-hidden="true">🔎</span>
+        <input id="search" type="text" placeholder="Search tasks">
+      </label>
+    </div>
+
+    <ul id="list" aria-live="polite"></ul>
+    <div id="empty" class="empty" hidden>No todos yet. Start by adding your first task.</div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const apiBase = "/api/todos";
+    const state = { todos: [], filter: "all", query: "" };
+
+    async function request(path, options = {}) {
+      const response = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error || response.statusText);
+      }
+      return response.json();
+    }
+
+    const todoAPI = {
+      async list() {
+        const data = await request(apiBase);
+        return data.todos || [];
+      },
+      async add(payload) {
+        const data = await request(apiBase, { method: "POST", body: payload });
+        return data.todo;
+      },
+      async update(id, payload) {
+        const data = await request(`${apiBase}/${id}`, { method: "PATCH", body: payload });
+        return data.todo;
+      },
+      async remove(id) {
+        await request(`${apiBase}/${id}`, { method: "DELETE" });
+        return id;
+      },
+      async import(todos) {
+        const data = await request(`${apiBase}/import`, { method: "POST", body: { todos } });
+        return data.todos || [];
+      },
+    };
+
+    window.todoAPI = todoAPI;
+
+    function toast(message, duration = 2200) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), duration);
+    }
+
+    function renderSummary() {
+      const total = state.todos.length;
+      const done = state.todos.filter((t) => t.completed).length;
+      const active = total - done;
+      const summary = document.getElementById("summary");
+      summary.textContent = `${active} active · ${done} done · ${total} total`;
+    }
+
+    function renderTodos() {
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      const filtered = state.todos.filter((todo) => {
+        if (state.filter === "active" && todo.completed) return false;
+        if (state.filter === "done" && !todo.completed) return false;
+        if (state.query && !todo.title.toLowerCase().includes(state.query)) return false;
+        return true;
+      });
+
+      document.getElementById("empty").hidden = filtered.length > 0;
+
+      for (const todo of filtered) {
+        const item = document.createElement("li");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = todo.completed;
+        checkbox.title = "Toggle";
+        checkbox.addEventListener("change", () => toggleTodo(todo.id, checkbox.checked));
+
+        const body = document.createElement("div");
+        body.className = "todo-body";
+        const title = document.createElement("div");
+        title.className = "todo-title";
+        title.textContent = todo.title;
+        if (todo.completed) title.style.textDecoration = "line-through";
+        const note = document.createElement("div");
+        note.className = "todo-note";
+        note.textContent = todo.note || "No notes";
+        note.hidden = !todo.note;
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = todo.completed ? "Done" : "Active";
+        const stamp = document.createElement("span");
+        const updated = new Date(todo.updatedAt || todo.createdAt);
+        stamp.textContent = `Updated ${updated.toLocaleString()}`;
+        meta.append(badge, stamp);
+
+        body.append(title, note, meta);
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const edit = document.createElement("button");
+        edit.className = "ghost";
+        edit.textContent = "Edit";
+        edit.addEventListener("click", () => promptEdit(todo));
+
+        const remove = document.createElement("button");
+        remove.className = "ghost danger";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", () => deleteTodo(todo.id));
+
+        actions.append(edit, remove);
+
+        item.append(checkbox, body, actions);
+        list.append(item);
+      }
+
+      renderSummary();
+    }
+
+    async function loadTodos() {
+      const todos = await todoAPI.list();
+      state.todos = todos;
+      renderTodos();
+    }
+
+    async function createTodo(event) {
+      event.preventDefault();
+      const title = document.getElementById("title").value.trim();
+      const note = document.getElementById("note").value.trim();
+      if (!title) return;
+      const todo = await todoAPI.add({ title, note });
+      state.todos.unshift(todo);
+      document.getElementById("newTodo").reset();
+      renderTodos();
+      toast("Added");
+    }
+
+    async function toggleTodo(id, completed) {
+      const updated = await todoAPI.update(id, { completed });
+      state.todos = state.todos.map((item) => (item.id === id ? updated : item));
+      renderTodos();
+    }
+
+    async function promptEdit(todo) {
+      const title = prompt("Update title", todo.title);
+      if (title === null) return;
+      const note = prompt("Update note", todo.note || "");
+      if (note === null) return;
+      const updated = await todoAPI.update(todo.id, { title, note });
+      state.todos = state.todos.map((item) => (item.id === todo.id ? updated : item));
+      renderTodos();
+      toast("Updated");
+    }
+
+    async function deleteTodo(id) {
+      await todoAPI.remove(id);
+      state.todos = state.todos.filter((item) => item.id !== id);
+      renderTodos();
+      toast("Removed");
+    }
+
+    async function clearDone() {
+      const completed = state.todos.filter((t) => t.completed).map((t) => t.id);
+      for (const id of completed) {
+        await todoAPI.remove(id);
+      }
+      state.todos = state.todos.filter((t) => !t.completed);
+      renderTodos();
+      toast("Cleared completed tasks");
+    }
+
+    function setFilter(filter) {
+      state.filter = filter;
+      document.querySelectorAll(".chip[data-filter]").forEach((chip) => {
+        chip.classList.toggle("active", chip.dataset.filter === filter);
+      });
+      renderTodos();
+    }
+
+    function setSearch(value) {
+      state.query = value.trim().toLowerCase();
+      renderTodos();
+    }
+
+    document.getElementById("newTodo").addEventListener("submit", (event) => {
+      createTodo(event).catch((error) => toast(error.message));
+    });
+
+    document.querySelectorAll(".chip[data-filter]").forEach((chip) => {
+      chip.addEventListener("click", () => setFilter(chip.dataset.filter));
+    });
+
+    document.getElementById("search").addEventListener("input", (event) => {
+      setSearch(event.target.value);
+    });
+
+    document.getElementById("clearDone").addEventListener("click", () => {
+      clearDone().catch((error) => toast(error.message));
+    });
+
+    loadTodos().catch((error) => toast(error.message || "Failed to load todos"));
+  </script>
+</body>
+</html>

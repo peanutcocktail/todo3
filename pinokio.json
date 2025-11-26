@@ -1,0 +1,8 @@
+{
+  "title": "FocusList",
+  "description": "A lightweight local todo desk with REST API and JSON storage.",
+  "icon": "icon.svg",
+  "plugin": {
+    "menu": []
+  }
+}

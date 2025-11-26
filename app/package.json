@@ -1,0 +1,10 @@
+{
+  "name": "todo3-app",
+  "version": "1.0.0",
+  "description": "Minimal local todo list with JSON storage and REST API.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}
